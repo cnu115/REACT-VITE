@@ -1,39 +1,42 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
 import { ApolloClient } from '@apollo/client'
 import { HttpLink } from '@apollo/client'
 import { InMemoryCache } from '@apollo/client'
 import { ApolloProvider } from '@apollo/client/react'
+import { RouterProvider } from 'react-router-dom'
+import router from './router.tsx'
+import { AuthProvider } from './context/AuthContext.tsx'
+import { SetContextLink } from '@apollo/client/link/context'
+import { from } from '@apollo/client';
+import 'bootstrap/dist/css/bootstrap.min.css';
+
+
 
 const httpLink = new HttpLink({ uri: "http://localhost:4000/" });
 
-const client = new ApolloClient({
-  link: httpLink,
-  cache: new InMemoryCache
+const authLink = new SetContextLink((prevContext) => {
+    const token = localStorage.getItem('token');
+    return {
+      headers: {
+        ...prevContext.headers,
+        authorization: token ? `Bearer ${token}` : ''
+      }
+    }
 })
 
-// client
-//   .query({
-//     query: gql`
-//       query getUser($id: ID!) {
-//         getUser(id: $id){
-//           id
-//           name
-//         }
-//       }
-//     `,
-//     variables: {
-//       id: 1
-//     }
-//   })
-//   .then((result) => console.log(result));
+const client = new ApolloClient({
+  link: from([authLink, httpLink]),
+  cache: new InMemoryCache()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ApolloProvider client={client}>
-      <App />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </ApolloProvider>
   </StrictMode>,
 )
