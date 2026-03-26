@@ -8,7 +8,12 @@ export interface User {
 }
 
 export interface GetAllUsers {
-    getAllUsers: User[];
+    getAllUsers: {
+        total: number;
+        page: number;
+        limit: number;
+        data: User[];
+    };
 }
 
 export interface CreateUserVars {
@@ -33,14 +38,14 @@ export type LoginForm = {
 // }
 
 export type VariantTypes =
-  | "primary"
-  | "secondary"
-  | "success"
-  | "danger"
-  | "warning"
-  | "info"
-  | "light"
-  | "dark";
+    | "primary"
+    | "secondary"
+    | "success"
+    | "danger"
+    | "warning"
+    | "info"
+    | "light"
+    | "dark";
 
 
 export type GraphQLErrors = {

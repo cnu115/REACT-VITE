@@ -1,37 +1,113 @@
 import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import type { GetAllUsers } from "../types";
 import { Button, Card, Table } from "react-bootstrap";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { BsFillTrash3Fill, BsPencilSquare } from "react-icons/bs";
+import ToastMessages from "../utils/toastMessages";
+import CommonPagination from "../utils/pagination";
+import UserSearch from "./Search";
+import useDebounce from "../CustomHooks/useDebounce";
 
 const GET_ALL_USERS = gql`
-    query GetAllUsers{
-        getAllUsers{
+    query GetAllUsers($page: Int!, $limit: Int!, $search: String!){
+        getAllUsers(page: $page, limit: $limit, search: $search){
+          page
+          total
+          limit
+          data {
             _id
             name
             email
+            age
+          }
         }
     }
 `
+const DELETE_USER_MUTATION = gql`
+    mutation DeleteUser($id: String!) {
+    deleteUser(id: $id) {
+      success
+      message
+      user {
+        _id
+        email
+        name
+        age
+      }
+    }
+}
+`
 const UserList = () => {
-    const { data, error } = useQuery<GetAllUsers>(GET_ALL_USERS);
+    const [isToastMessage, setIsToastMessage] = useState<boolean>(false);
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+    const [search, setSearch] = useState<string>("")
+    const debouncedSearch = useDebounce(search, 500);
+    console.log('debouncedSearch', debouncedSearch, search)
     const { clearToken } = useAuth();
-    console.log('error', error?.message)
+    const [page, setPage] = useState<number>(1);
+    const limit = 2
+    const { data, error } = useQuery<GetAllUsers>(GET_ALL_USERS, {
+        variables: {
+            page,
+            limit,
+            search: debouncedSearch
+        },
+        fetchPolicy: "cache-and-network", // ✅ real-world usage
+    });
+
+    const total = data?.getAllUsers?.total || 0;
+    const users = data?.getAllUsers?.data || [];
+    const [deleteUser, { error: mutationError }] = useMutation(DELETE_USER_MUTATION, {
+        refetchQueries: [{
+            query: GET_ALL_USERS,
+            variables: {
+                page,
+                limit
+            }
+        }], // ✅
+        awaitRefetchQueries: true, // optional but cleaner
+        onCompleted: (data: any) => {
+            // debugger;
+            if (data.deleteUser.success) {
+                setIsToastMessage(true);
+                setToastMessage(`${data.deleteUser.user.name} is deleted successfully`);
+            }
+        }
+    })
+
+
     useEffect(() => {
         if (error && error.message === "Not authenticated") {
             clearToken();
         }
-    }, [error])
+    }, [error]);
+
+    const handleDelete = (id: string) => {
+        deleteUser({
+            variables: {
+                id
+            }
+        });
+    }
     return (
-        <div className="container" style={{ marginTop: "15px" }}>
+        <div className="container d-flex justify-content-center align-items-center" style={{ marginTop: "15px" }}>
+            {isToastMessage && <ToastMessages title={"User delete"} message={toastMessage || ""} variant="success" />}
+            {mutationError && <ToastMessages title={"User delete"} message={mutationError.message} variant="danger" />}
+
             <Card>
                 <Card.Header>
                     Users
                 </Card.Header>
                 <Card.Body>
-                    <div>
+                    <div className="row d-flex justify-content-end">
+                        <div className="col-sm-4">
+                            <UserSearch searchText={search} setSearchText={setSearch} />
+                        </div>
+                    </div>
+                    <div style={{ marginTop: "10px" }}>
                         <Table striped bordered hover>
                             <thead>
                                 <tr>
@@ -43,7 +119,7 @@ const UserList = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {data?.getAllUsers?.map(item => {
+                                {users?.map(item => {
                                     return <tr key={item._id}>
                                         <td>{item._id}</td>
                                         <td>{item.name}</td>
@@ -54,7 +130,7 @@ const UserList = () => {
                                                 <Button size="sm">
                                                     <BsPencilSquare />
                                                 </Button>
-                                                <Button variant="danger" size="sm">
+                                                <Button variant="danger" size="sm" onClick={() => handleDelete(item._id)}>
                                                     <BsFillTrash3Fill />
                                                 </Button>
                                             </div>
@@ -63,6 +139,9 @@ const UserList = () => {
                                 })}
                             </tbody>
                         </Table>
+                        <div className="d-flex justify-content-end">
+                            {<CommonPagination page={page} setPage={setPage} limit={limit} total={total} />}
+                        </div>
                     </div>
                 </Card.Body>
             </Card>
