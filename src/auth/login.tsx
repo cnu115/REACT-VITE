@@ -9,6 +9,8 @@ import LoadingSpinner from "../utils/loading";
 import ToastMessages from "../utils/toastMessages";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useDispatch } from "react-redux";
+import { USER_LOGIN } from "../redux/types";
 
 const LOGIN_MUTATION = gql`
     mutation login($email: String!, $password: String!){
@@ -21,10 +23,12 @@ const LOGIN_MUTATION = gql`
 const Login = () => {
     const navigate = useNavigate();
     const {setIsAuthenticated} = useAuth();
+    const dispatch = useDispatch();
     const [login, {loading, error}] = useMutation(LOGIN_MUTATION, {
         onCompleted: (data: any) => {
             localStorage.setItem("token", data?.login?.token);
             setIsAuthenticated(true);
+            dispatch({type: USER_LOGIN, payload: data});
             navigate('/')
         }
     });

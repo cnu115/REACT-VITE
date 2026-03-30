@@ -1,5 +1,9 @@
+import { useSelector } from "react-redux";
+
 const Home = () => {
-    return(
+    const { token } = useSelector((state: any) => state);
+    console.log('token', token);
+    return (
         <div>
             Home
         </div>

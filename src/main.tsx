@@ -11,6 +11,8 @@ import { AuthProvider } from './context/AuthContext.tsx'
 import { SetContextLink } from '@apollo/client/link/context'
 import { from } from '@apollo/client';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { Provider } from 'react-redux'
+import store from './redux/store.tsx'
 
 
 
@@ -34,9 +36,11 @@ const client = new ApolloClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ApolloProvider client={client}>
+      <Provider store={store}>
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>
+      </Provider>
     </ApolloProvider>
   </StrictMode>,
 )

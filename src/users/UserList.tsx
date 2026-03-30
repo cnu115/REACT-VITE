@@ -1,6 +1,6 @@
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
-import type { GetAllUsers } from "../types";
+import type { GetAllUsers, User } from "../types";
 import { Button, Card, Table } from "react-bootstrap";
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -9,6 +9,7 @@ import ToastMessages from "../utils/toastMessages";
 import CommonPagination from "../utils/pagination";
 import UserSearch from "./Search";
 import useDebounce from "../CustomHooks/useDebounce";
+import UserEdit from "./UserEdit";
 
 const GET_ALL_USERS = gql`
     query GetAllUsers($page: Int!, $limit: Int!, $search: String!){
@@ -42,10 +43,11 @@ const DELETE_USER_MUTATION = gql`
 const UserList = () => {
     const [isToastMessage, setIsToastMessage] = useState<boolean>(false);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
-
+    const [modal, setModal] = useState<boolean>(false);
+    const [user, setUser] = useState<User | null>(null)
     const [search, setSearch] = useState<string>("")
     const debouncedSearch = useDebounce(search, 500);
-    console.log('debouncedSearch', debouncedSearch, search)
+    // console.log('debouncedSearch', debouncedSearch, search)
     const { clearToken } = useAuth();
     const [page, setPage] = useState<number>(1);
     const limit = 2
@@ -59,7 +61,7 @@ const UserList = () => {
     });
 
     const total = data?.getAllUsers?.total || 0;
-    const users = data?.getAllUsers?.data || [];
+    const users: User[] = data?.getAllUsers?.data || [];
     const [deleteUser, { error: mutationError }] = useMutation(DELETE_USER_MUTATION, {
         refetchQueries: [{
             query: GET_ALL_USERS,
@@ -92,11 +94,21 @@ const UserList = () => {
             }
         });
     }
+    const handleEdit = (id: string) => {
+        if (users.length > 0) {
+            const user = users?.find(u => u._id === id);
+            setUser(user ?? null);
+            setModal(true);
+        }
+    }
+    const handleCloseModal = () => {
+        setModal(false)
+    }
     return (
         <div className="container d-flex justify-content-center align-items-center" style={{ marginTop: "15px" }}>
             {isToastMessage && <ToastMessages title={"User delete"} message={toastMessage || ""} variant="success" />}
             {mutationError && <ToastMessages title={"User delete"} message={mutationError.message} variant="danger" />}
-
+            {modal && <UserEdit show={modal} user={user} closeModal={handleCloseModal}/>}
             <Card>
                 <Card.Header>
                     Users
@@ -119,7 +131,7 @@ const UserList = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {users?.map(item => {
+                                {users.length > 0 ? users?.map(item => {
                                     return <tr key={item._id}>
                                         <td>{item._id}</td>
                                         <td>{item.name}</td>
@@ -128,7 +140,7 @@ const UserList = () => {
                                         <td>
                                             <div className="d-flex gap-2">
                                                 <Button size="sm">
-                                                    <BsPencilSquare />
+                                                    <BsPencilSquare onClick={() => handleEdit(item._id)} />
                                                 </Button>
                                                 <Button variant="danger" size="sm" onClick={() => handleDelete(item._id)}>
                                                     <BsFillTrash3Fill />
@@ -136,7 +148,8 @@ const UserList = () => {
                                             </div>
                                         </td>
                                     </tr>
-                                })}
+                                }) : <tr className="align-middle">
+                                    <td colSpan={5}>No data available in the table</td></tr>}
                             </tbody>
                         </Table>
                         <div className="d-flex justify-content-end">

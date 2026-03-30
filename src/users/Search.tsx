@@ -10,7 +10,7 @@ function UserSearch({setSearchText, searchText}: Props) {
   }
 
   return (
-    <Form.Control type="text" value={searchText} onChange={handleInputChange} placeholder="Please search here..." />
+    <Form.Control data-testid="search-input" type="text" value={searchText} onChange={handleInputChange} placeholder="Please search here..." />
   );
 }
 
